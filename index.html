@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flappy Bird – City Edition</title>
+    <style>
+        /* ── reset & base ── */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background: #1a1a2e;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Arial', 'Helvetica', sans-serif;
+        }
+
+        .game-wrapper {
+            position: relative;
+            background: #2a3a4a;
+            padding: 20px 20px 24px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 2px #4a6a7a;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 12px;
+            box-shadow: inset 0 0 0 3px #1a2a3a, 0 8px 0 #0a1a2a;
+            background: #1a2a3a;
+            cursor: pointer;
+            width: 400px;
+            height: 600px;
+        }
+
+        /* ── overlays ── */
+        .overlay {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 24px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        .overlay.active {
+            pointer-events: auto;
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+        }
+
+        .overlay-content {
+            background: rgba(30, 40, 50, 0.85);
+            border-radius: 30px;
+            padding: 30px 35px;
+            max-width: 380px;
+            width: 100%;
+            text-align: center;
+            color: white;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            max-height: 95vh;
+            overflow-y: auto;
+        }
+
+        .overlay-content h1 {
+            font-size: 32px;
+            font-weight: 900;
+            text-shadow: 0 4px 0 #1f4053;
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            color: #ffd966;
+        }
+
+        .overlay-content .subtitle {
+            color: #aacfdf;
+            margin-bottom: 20px;
+            font-size: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 12px;
+        }
+
+        /* preview bird */
+        .preview-container {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 60px;
+            padding: 10px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 80px;
+        }
+
+        .preview-canvas {
+            width: 80px;
+            height: 80px;
+            image-rendering: crisp-edges;
+        }
+
+        /* customization rows */
+        .custom-row {
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        .custom-row label {
+            font-size: 14px;
+            font-weight: bold;
+            color: #b0d4e6;
+            display: block;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .opt-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            cursor: pointer;
+            transition: 0.15s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 22px;
+            background: #2a3a4a;
+            box-shadow: 0 4px 0 #111a22;
+        }
+
+        .opt-btn:hover {
+            transform: scale(1.1);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .opt-btn.selected {
+            border-color: #ffd966;
+            box-shadow: 0 0 0 2px #ffd966, 0 4px 0 #111a22;
+            transform: scale(1.05);
+        }
+
+        .opt-btn.color-yellow {
+            background: radial-gradient(circle at 30% 30%, #fdd835, #f57f17);
+        }
+        .opt-btn.color-red {
+            background: radial-gradient(circle at 30% 30%, #ef5350, #c62828);
+        }
+        .opt-btn.color-blue {
+            background: radial-gradient(circle at 30% 30%, #42a5f5, #1565c0);
+        }
+        .opt-btn.color-green {
+            background: radial-gradient(circle at 30% 30%, #66bb6a, #2e7d32);
+        }
+        .opt-btn.color-purple {
+            background: radial-gradient(circle at 30% 30%, #ab47bc, #6a1b9a);
+        }
+
+        .opt-btn.hat {
+            background: #2a3a4a;
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        .play-btn {
+            background: #f5b342;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 60px;
+            font-weight: 900;
+            font-size: 22px;
+            color: #1f4053;
+            box-shadow: 0 6px 0 #b87a2a, inset 0 2px 0 #ffe28a;
+            cursor: pointer;
+            transition: 0.08s linear;
+            width: 100%;
+            margin-top: 8px;
+            letter-spacing: 2px;
+        }
+
+        .play-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b87a2a, inset 0 2px 0 #ffe28a;
+        }
+
+        .play-btn:hover {
+            background: #fcc55c;
+        }
+
+        /* game over specific */
+        .game-over-title {
+            font-size: 34px;
+            color: #ff6b6b;
+            font-weight: 900;
+        }
+        .final-score {
+            font-size: 22px;
+            margin: 8px 0 16px;
+        }
+        .final-score span {
+            color: #ffd966;
+            font-size: 32px;
+        }
+        .row-btns {
+            display: flex;
+            gap: 12px;
+        }
+        .row-btns .play-btn {
+            padding: 12px 10px;
+            font-size: 16px;
+            flex: 1;
+        }
+        .row-btns .play-btn.secondary {
+            background: #4a6a7a;
+            box-shadow: 0 6px 0 #1f4053, inset 0 2px 0 #7a9aaa;
+            color: white;
+        }
+        .row-btns .play-btn.secondary:hover {
+            background: #5a7a8a;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* scrollbar */
+        .overlay-content::-webkit-scrollbar {
+            width: 4px;
+        }
+        .overlay-content::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .overlay-content::-webkit-scrollbar-thumb {
+            background: #ffd966;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 460px) {
+            canvas {
+                width: 340px;
+                height: 510px;
+            }
+            .game-wrapper {
+                padding: 14px 14px 18px;
+            }
+            .overlay {
+                top: 14px;
+                left: 14px;
+                right: 14px;
+                bottom: 18px;
+            }
+            .overlay-content {
+                padding: 20px 18px;
+                max-width: 320px;
+            }
+            .overlay-content h1 {
+                font-size: 26px;
+            }
+            .opt-btn {
+                width: 38px;
+                height: 38px;
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-wrapper">
+        <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+        <!-- ─── HOME SCREEN ─── -->
+        <div id="homeScreen" class="overlay active">
+            <div class="overlay-content">
+                <h1>🏙️ FLAPPY</h1>
+                <div class="subtitle">customize your bird</div>
+
+                <!-- Preview -->
+                <div class="preview-container">
+                    <canvas id="previewCanvas" class="preview-canvas" width="80" height="80"></canvas>
+                </div>
+
+                <!-- Bird Skins -->
+                <div class="custom-row">
+                    <label>🎨 BIRD SKIN</label>
+                    <div class="options" id="skinOptions">
+                        <button class="opt-btn color-yellow" data-skin="classic_yellow" data-colors='["#fdd835","#f9a825","#f57f17"]'>🐤</button>
+                        <button class="opt-btn color-red" data-skin="classic_red" data-colors='["#ef5350","#e53935","#c62828"]'>🐤</button>
+                        <button class="opt-btn color-blue" data-skin="classic_blue" data-colors='["#42a5f5","#1e88e5","#1565c0"]'>🐤</button>
+                        <button class="opt-btn color-green" data-skin="classic_green" data-colors='["#66bb6a","#43a047","#2e7d32"]'>🐤</button>
+                        <button class="opt-btn color-purple" data-skin="classic_purple" data-colors='["#ab47bc","#8e24aa","#6a1b9a"]'>🐤</button>
+                        <button class="opt-btn" style="background:#5d4037; color:white;" data-skin="eagle" data-colors='["#f5f5f5","#5d4037","#795548"]'>🦅</button>
+                        <button class="opt-btn" style="background:#9e9e9e; color:white;" data-skin="pigeon" data-colors='["#bdbdbd","#9e9e9e","#757575"]'>🐦</button>
+                        <button class="opt-btn" style="background:#cfd8dc; color:#333;" data-skin="seagull" data-colors='["#ffffff","#cfd8dc","#90a4ae"]'>🕊️</button>
+                    </div>
+                </div>
+
+                <!-- Hats -->
+                <div class="custom-row">
+                    <label>🧢 HATS</label>
+                    <div class="options" id="hatOptions">
+                        <button class="opt-btn hat" data-hat="none">🚫</button>
+                        <button class="opt-btn hat" data-hat="tophat">🎩</button>
+                        <button class="opt-btn hat" data-hat="cap">🧢</button>
+                        <button class="opt-btn hat" data-hat="crown">👑</button>
+                        <button class="opt-btn hat" data-hat="grad">🎓</button>
+                        <button class="opt-btn hat" data-hat="helmet">⛑️</button>
+                    </div>
+                </div>
+
+                <button id="startBtn" class="play-btn">▶ PLAY</button>
+            </div>
+        </div>
+
+        <!-- ─── GAME OVER SCREEN ─── -->
+        <div id="gameOverScreen" class="overlay hidden">
+            <div class="overlay-content">
+                <div class="game-over-title">💀 GAME OVER</div>
+                <div class="final-score">SCORE <span id="finalScore">0</span></div>
+                <div class="row-btns">
+                    <button id="restartBtn" class="play-btn">↻ RETRY</button>
+                    <button id="homeBtn" class="play-btn secondary">🏠 HOME</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ──────────────────────────────────────────────
+        //  FLAPPY BIRD  –  CITY EDITION
+        //  Slower fall speed + city background
+        // ──────────────────────────────────────────────
+
+        // ─── DOM refs ───
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const previewCtx = previewCanvas.getContext('2d');
+
+        const homeScreen = document.getElementById('homeScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const finalScoreSpan = document.getElementById('finalScore');
+
+        const skinOptions = document.getElementById('skinOptions');
+        const hatOptions = document.getElementById('hatOptions');
+        const startBtn = document.getElementById('startBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const homeBtn = document.getElementById('homeBtn');
+
+        // ─── constants (slower fall speed) ────────────
+        const W = 400;
+        const H = 600;
+        const GROUND_HEIGHT = 80;
+        const GRAVITY = 0.22; // slower fall
+        const JUMP_FORCE = -6.5; // softer jump
+        const PIPE_WIDTH = 52;
+        const PIPE_GAP = 165; // slightly more forgiving
+        const PIPE_SPEED = 2.6;
+        const PIPE_SPAWN_INTERVAL = 95;
+
+        // ─── bird skins ───
+        const BIRD_SKINS = {
+            classic_yellow: { colors: ['#fdd835', '#f9a825', '#f57f17'], type: 'classic' },
+            classic_red: { colors: ['#ef5350', '#e53935', '#c62828'], type: 'classic' },
+            classic_blue: { colors: ['#42a5f5', '#1e88e5', '#1565c0'], type: 'classic' },
+            classic_green: { colors: ['#66bb6a', '#43a047', '#2e7d32'], type: 'classic' },
+            classic_purple: { colors: ['#ab47bc', '#8e24aa', '#6a1b9a'], type: 'classic' },
+            eagle: { colors: ['#f5f5f5', '#5d4037', '#795548'], type: 'eagle' },
+            pigeon: { colors: ['#bdbdbd', '#9e9e9e', '#757575'], type: 'pigeon' },
+            seagull: { colors: ['#ffffff', '#cfd8dc', '#90a4ae'], type: 'seagull' },
+        };
+
+        // ─── game state ───
+        let gameState = 'MENU';
+        let bird = {};
+        let pipes = [];
+        let score = 0;
+        let frame = 0;
+
+        // ─── helpers ───
+        function random(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        // ─── reset bird ───
+        function resetBird() {
+            const currentSkin = bird.skin || 'classic_yellow';
+            const currentHat = bird.hat || 'none';
+            const skinData = BIRD_SKINS[currentSkin] || BIRD_SKINS.classic_yellow;
+            bird = {
+                x: 60,
+                y: H / 2 - 20,
+                w: 32,
+                h: 26,
+                vy: 0,
+                rotation: 0,
+                skin: currentSkin,
+                hat: currentHat,
+                colors: skinData.colors,
+                type: skinData.type,
+            };
+        }
+
+        function resetGame() {
+            resetBird();
+            pipes = [];
+            score = 0;
+            frame = 0;
+        }
+
+        function spawnPipe() {
+            const minY = 60;
+            const maxY = H - GROUND_HEIGHT - PIPE_GAP - 60;
+            const topHeight = random(minY, maxY);
+            pipes.push({
+                x: W,
+                topHeight: topHeight,
+                width: PIPE_WIDTH,
+                gap: PIPE_GAP,
+                scored: false,
+            });
+        }
+
+        function flap() {
+            if (gameState !== 'PLAYING') return;
+            bird.vy = JUMP_FORCE;
+            bird.rotation = -0.35;
+        }
+
+        // ─── update ───
+        function update() {
+            if (gameState !== 'PLAYING') return;
+
+            bird.vy += GRAVITY;
+            bird.y += bird.vy;
+
+            const targetRot = bird.vy > 0 ? Math.min(1.2, bird.vy * 0.08) : Math.max(-0.4, bird.vy * 0.06);
+            bird.rotation += (targetRot - bird.rotation) * 0.15;
+
+            if (bird.y + bird.h > H - GROUND_HEIGHT) {
+                bird.y = H - GROUND_HEIGHT - bird.h;
+                gameState = 'GAME_OVER';
+                finalScoreSpan.textContent = score;
+                gameOverScreen.classList.remove('hidden');
+                gameOverScreen.classList.add('active');
+                return;
+            }
+            if (bird.y < 0) {
+                bird.y = 0;
+                bird.vy = 0;
+            }
+
+            if (frame % PIPE_SPAWN_INTERVAL === 0) {
+                spawnPipe();
+            }
+
+            for (let i = pipes.length - 1; i >= 0; i--) {
+                const p = pipes[i];
+                p.x -= PIPE_SPEED;
+
+                const bx = bird.x,
+                    by = bird.y,
+                    bw = bird.w,
+                    bh = bird.h;
+                const topRect = { x: p.x, y: 0, w: p.width, h: p.topHeight };
+                const bottomRect = { x: p.x, y: p.topHeight + p.gap, w: p.width, h: H - GROUND_HEIGHT - (p.topHeight + p
+                        .gap) };
+
+                function rectCollide(a, b) {
+                    return a.x < b.x + b.w &&
+                        a.x + a.w > b.x &&
+                        a.y < b.y + b.h &&
+                        a.y + a.h > b.y;
+                }
+                const birdRect = { x: bx, y: by, w: bw, h: bh };
+
+                if (rectCollide(birdRect, topRect) || rectCollide(birdRect, bottomRect)) {
+                    gameState = 'GAME_OVER';
+                    finalScoreSpan.textContent = score;
+                    gameOverScreen.classList.remove('hidden');
+                    gameOverScreen.classList.add('active');
+                    return;
+                }
+
+                if (!p.scored && p.x + p.width < bird.x) {
+                    p.scored = true;
+                    score++;
+                }
+
+                if (p.x + p.width < 0) {
+                    pipes.splice(i, 1);
+                }
+            }
+
+            frame++;
+        }
+
+        // ─── DRAWING ──────────────────────────────────
+
+        // ─── CITY BACKGROUND ──────────────────────────
+
+        // Pre-compute building data
+        const buildings = [];
+        function generateBuildings() {
+            buildings.length = 0;
+            let x = 0;
+            while (x < W + 20) {
+                const w = 18 + Math.random() * 28;
+                const h = 40 + Math.random() * 140;
+                const color = `hsl(${200 + Math.random() * 30}, ${30 + Math.random() * 30}%, ${25 + Math.random() * 30}%)`;
+                const windows = [];
+                const cols = Math.floor(w / 10);
+                const rows = Math.floor(h / 12);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (Math.random() > 0.4) {
+                            const lit = Math.random() > 0.45;
+                            windows.push({
+                                x: 4 + c * 10 + Math.random() * 3,
+                                y: 4 + r * 12 + Math.random() * 3,
+                                w: 5 + Math.random() * 3,
+                                h: 5 + Math.random() * 3,
+                                lit: lit,
+                            });
+                        }
+                    }
+                }
+                buildings.push({ x, w, h, color, windows });
+                x += w + 1 + Math.random() * 2;
+            }
+        }
+        generateBuildings();
+
+        function drawCity() {
+            // ── sky gradient (dusk city feel) ──
+            const grad = ctx.createLinearGradient(0, 0, 0, H - GROUND_HEIGHT);
+            grad.addColorStop(0, '#0d0d2b');
+            grad.addColorStop(0.3, '#1a1a3e');
+            grad.addColorStop(0.6, '#2d1b4e');
+            grad.addColorStop(0.8, '#4a2c5a');
+            grad.addColorStop(1, '#1a2a3a');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, W, H - GROUND_HEIGHT);
+
+            // ── stars ──
+            ctx.fillStyle = 'rgba(255,255,255,0.6)';
+            const starSeed = 42;
+            for (let i = 0; i < 60; i++) {
+                const sx = ((i * 137 + 33) % W);
+                const sy = ((i * 97 + 11) % (H - GROUND_HEIGHT - 60)) + 10;
+                const size = 0.5 + ((i * 7) % 3) * 0.5;
+                const twinkle = 0.5 + 0.5 * Math.sin(i * 0.7 + frame * 0.02);
+                ctx.globalAlpha = 0.3 + 0.7 * twinkle;
+                ctx.beginPath();
+                ctx.arc(sx, sy, size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+
+            // ── moon ──
+            ctx.fillStyle = '#f5e6b8';
+            ctx.shadowColor = 'rgba(255,230,180,0.3)';
+            ctx.shadowBlur = 30;
+            ctx.beginPath();
+            ctx.arc(340, 50, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#1a1a3e';
+            ctx.beginPath();
+            ctx.arc(348, 44, 18, 0, Math.PI * 2);
+            ctx.fill();
+
+            // ── buildings ──
+            for (const b of buildings) {
+                // building body
+                ctx.fillStyle = b.color;
+                ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                ctx.shadowBlur = 8;
+                ctx.fillRect(b.x, H - GROUND_HEIGHT - b.h, b.w, b.h);
+
+                // building edge highlight
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255,255,255,0.05)';
+                ctx.fillRect(b.x, H - GROUND_HEIGHT - b.h, 2, b.h);
+
+                // windows
+                for (const win of b.windows) {
+                    if (win.lit) {
+                        const bright = 0.6 + 0.4 * Math.sin(frame * 0.03 + win.x + win.y);
+                        ctx.fillStyle = `rgba(255, 220, 140, ${bright * 0.7})`;
+                    } else {
+                        ctx.fillStyle = 'rgba(20, 30, 50, 0.5)';
+                    }
+                    ctx.shadowBlur = win.lit ? 6 : 0;
+                    ctx.shadowColor = 'rgba(255, 200, 100, 0.2)';
+                    ctx.fillRect(b.x + win.x, H - GROUND_HEIGHT - b.h + win.y, win.w, win.h);
+                }
+            }
+            ctx.shadowBlur = 0;
+
+            // ── city glow (bottom) ──
+            const glow = ctx.createLinearGradient(0, H - GROUND_HEIGHT - 40, 0, H - GROUND_HEIGHT);
+            glow.addColorStop(0, 'rgba(255, 180, 80, 0)');
+            glow.addColorStop(1, 'rgba(255, 180, 80, 0.15)');
+            ctx.fillStyle = glow;
+            ctx.fillRect(0, H - GROUND_HEIGHT - 40, W, 40);
+
+            // ── distant buildings (silhouette in back) ──
+            ctx.fillStyle = 'rgba(10, 10, 30, 0.3)';
+            for (let i = 0; i < 12; i++) {
+                const x = (i * 37 + 5) % W;
+                const h = 20 + (i * 13) % 60;
+                const w = 10 + (i * 7) % 20;
+                ctx.fillRect(x, H - GROUND_HEIGHT - h, w, h);
+            }
+        }
+
+        function drawGround() {
+            const gy = H - GROUND_HEIGHT;
+            ctx.fillStyle = '#1a2a1a';
+            ctx.fillRect(0, gy, W, GROUND_HEIGHT);
+            ctx.fillStyle = '#2a3a2a';
+            ctx.fillRect(0, gy, W, 6);
+
+            // road markings
+            ctx.fillStyle = '#4a5a3a';
+            const offset = (frame * 0.8) % 40;
+            for (let x = -40 + offset; x < W + 40; x += 40) {
+                ctx.fillRect(x, gy + 20, 20, 3);
+                ctx.fillRect(x + 8, gy + 34, 20, 3);
+                ctx.fillRect(x + 4, gy + 48, 20, 3);
+                ctx.fillRect(x + 12, gy + 62, 20, 3);
+            }
+
+            // sidewalk
+            ctx.fillStyle = '#3a3a2a';
+            ctx.fillRect(0, gy, W, 4);
+            ctx.fillStyle = 'rgba(255,255,255,0.05)';
+            ctx.fillRect(0, gy + 2, W, 1);
+
+            // street lights glow
+            ctx.fillStyle = 'rgba(255, 200, 100, 0.08)';
+            for (let x = 10; x < W; x += 55) {
+                ctx.beginPath();
+                ctx.arc(x, gy - 6, 10, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function drawPipes() {
+            for (const p of pipes) {
+                const x = p.x;
+                const topH = p.topHeight;
+                const gap = p.gap;
+
+                // Top pipe
+                const gradTop = ctx.createLinearGradient(x, 0, x + p.width, 0);
+                gradTop.addColorStop(0, '#2d5a1e');
+                gradTop.addColorStop(0.3, '#4a8a3a');
+                gradTop.addColorStop(0.7, '#4a8a3a');
+                gradTop.addColorStop(1, '#2a4a1a');
+                ctx.fillStyle = gradTop;
+                ctx.fillRect(x, 0, p.width, topH);
+                ctx.fillStyle = '#3a7a2a';
+                ctx.fillRect(x - 6, topH - 22, p.width + 12, 22);
+                ctx.fillStyle = '#4a8a3a';
+                ctx.fillRect(x - 4, topH - 20, p.width + 8, 16);
+                ctx.fillStyle = '#6aaa4a';
+                ctx.fillRect(x + 4, topH - 18, 8, 10);
+
+                // Bottom pipe
+                const botY = topH + gap;
+                const botH = H - GROUND_HEIGHT - botY;
+                const gradBot = ctx.createLinearGradient(x, botY, x + p.width, botY);
+                gradBot.addColorStop(0, '#2d5a1e');
+                gradBot.addColorStop(0.3, '#4a8a3a');
+                gradBot.addColorStop(0.7, '#4a8a3a');
+                gradBot.addColorStop(1, '#2a4a1a');
+                ctx.fillStyle = gradBot;
+                ctx.fillRect(x, botY, p.width, botH);
+                ctx.fillStyle = '#3a7a2a';
+                ctx.fillRect(x - 6, botY, p.width + 12, 22);
+                ctx.fillStyle = '#4a8a3a';
+                ctx.fillRect(x - 4, botY + 2, p.width + 8, 16);
+                ctx.fillStyle = '#6aaa4a';
+                ctx.fillRect(x + 4, botY + 4, 8, 10);
+
+                ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                ctx.fillRect(x + 2, 0, 4, topH);
+                ctx.fillRect(x + 2, botY, 4, botH);
+            }
+        }
+
+        // ─── HAT DRAWING ──────────────────────────────
+        function drawHat(ctx, hx, hy, hatType) {
+            ctx.save();
+
+            switch (hatType) {
+                case 'tophat':
+                    ctx.fillStyle = '#2c3e50';
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillRect(hx - 14, hy - 24, 28, 18);
+                    ctx.fillRect(hx - 10, hy - 6, 20, 6);
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.shadowBlur = 0;
+                    ctx.fillRect(hx - 14, hy - 8, 28, 4);
+                    break;
+
+                case 'cap':
+                    ctx.fillStyle = '#1e88e5';
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 6;
+                    ctx.beginPath();
+                    ctx.ellipse(hx, hy - 8, 16, 10, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#e53935';
+                    ctx.shadowBlur = 0;
+                    ctx.fillRect(hx + 4, hy - 14, 14, 4);
+                    ctx.fillRect(hx + 16, hy - 10, 6, 6);
+                    break;
+
+                case 'crown':
+                    ctx.fillStyle = '#fbc02d';
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.moveTo(hx - 16, hy - 4);
+                    ctx.lineTo(hx - 18, hy - 20);
+                    ctx.lineTo(hx - 8, hy - 12);
+                    ctx.lineTo(hx, hy - 26);
+                    ctx.lineTo(hx + 8, hy - 12);
+                    ctx.lineTo(hx + 18, hy - 20);
+                    ctx.lineTo(hx + 16, hy - 4);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.fillStyle = '#e53935';
+                    ctx.beginPath();
+                    ctx.arc(hx - 6, hy - 18, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(hx, hy - 24, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.beginPath();
+                    ctx.arc(hx + 6, hy - 18, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+
+                case 'grad':
+                    ctx.fillStyle = '#1a1a1a';
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 6;
+                    ctx.fillRect(hx - 12, hy - 16, 24, 10);
+                    ctx.fillRect(hx - 16, hy - 6, 32, 4);
+                    ctx.fillStyle = '#e53935';
+                    ctx.shadowBlur = 0;
+                    ctx.beginPath();
+                    ctx.moveTo(hx + 12, hy - 16);
+                    ctx.lineTo(hx + 22, hy - 26);
+                    ctx.lineTo(hx + 16, hy - 16);
+                    ctx.fill();
+                    ctx.fillStyle = '#fbc02d';
+                    ctx.beginPath();
+                    ctx.arc(hx + 20, hy - 28, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                    break;
+
+                case 'helmet':
+                    ctx.fillStyle = '#f5f5f5';
+                    ctx.shadowColor = 'rgba(0,0,0,0.3)';
+                    ctx.shadowBlur = 6;
+                    ctx.beginPath();
+                    ctx.ellipse(hx, hy - 6, 16, 14, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#bdbdbd';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                    ctx.fillStyle = '#e53935';
+                    ctx.shadowBlur = 0;
+                    ctx.fillRect(hx - 4, hy - 16, 8, 4);
+                    ctx.fillRect(hx - 2, hy - 22, 4, 10);
+                    break;
+
+                default:
+                    break;
+            }
+            ctx.restore();
+        }
+
+        // ─── DRAW BIRD ────────────────────────────────
+        function drawBird(ctx, x, y, w, h, colors, hat, rotation, type) {
+            const cx = x + w / 2;
+            const cy = y + h / 2;
+
+            let headOffX = 4,
+                headOffY = -6;
+
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rotation || 0);
+
+            ctx.shadowColor = 'rgba(0,0,0,0.2)';
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 4;
+
+            if (type === 'eagle') {
+                ctx.fillStyle = colors[1];
+                ctx.beginPath();
+                ctx.ellipse(0, 4, 16, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[0];
+                ctx.beginPath();
+                ctx.ellipse(6, -6, 10, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fdd835';
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.moveTo(14, -8);
+                ctx.lineTo(26, -4);
+                ctx.lineTo(14, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#1f1f2e';
+                ctx.beginPath();
+                ctx.arc(12, -8, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[1];
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.ellipse(-10, -2, 16, 8, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.beginPath();
+                ctx.moveTo(-16, 2);
+                ctx.lineTo(-26, -4);
+                ctx.lineTo(-24, 6);
+                ctx.closePath();
+                ctx.fill();
+                headOffX = 6;
+                headOffY = -6;
+
+            } else if (type === 'pigeon') {
+                ctx.fillStyle = colors[0];
+                ctx.beginPath();
+                ctx.ellipse(0, 4, 16, 14, 0, 0, Math.PI * 2);
+                ctx.fill();
+                const neckGrad = ctx.createRadialGradient(6, -2, 2, 6, -2, 12);
+                neckGrad.addColorStop(0, '#9c27b0');
+                neckGrad.addColorStop(0.5, '#4caf50');
+                neckGrad.addColorStop(1, 'transparent');
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = neckGrad;
+                ctx.beginPath();
+                ctx.ellipse(8, -2, 12, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#212121';
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.moveTo(14, 0);
+                ctx.lineTo(22, 2);
+                ctx.lineTo(14, 4);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ff8f00';
+                ctx.beginPath();
+                ctx.arc(10, -2, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#1f1f2e';
+                ctx.beginPath();
+                ctx.arc(11, -1, 2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.ellipse(-6, -2, 10, 8, -0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.beginPath();
+                ctx.moveTo(-16, 2);
+                ctx.lineTo(-24, -2);
+                ctx.lineTo(-22, 6);
+                ctx.closePath();
+                ctx.fill();
+                headOffX = 8;
+                headOffY = -2;
+
+            } else if (type === 'seagull') {
+                ctx.fillStyle = colors[0];
+                ctx.beginPath();
+                ctx.ellipse(0, 4, 18, 12, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.ellipse(-10, -2, 16, 6, -0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(10, -4, 12, 5, 0.1, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ff8f00';
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.moveTo(16, 2);
+                ctx.lineTo(26, 4);
+                ctx.lineTo(16, 6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#1f1f2e';
+                ctx.beginPath();
+                ctx.arc(10, -2, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.moveTo(-16, 0);
+                ctx.lineTo(-24, -4);
+                ctx.lineTo(-22, 4);
+                ctx.closePath();
+                ctx.fill();
+                headOffX = 4;
+                headOffY = -2;
+
+            } else {
+                // Classic
+                const grad = ctx.createRadialGradient(-4, -6, 4, 0, 0, 18);
+                grad.addColorStop(0, colors[0]);
+                grad.addColorStop(0.6, colors[1]);
+                grad.addColorStop(1, colors[2]);
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.ellipse(0, 2, 16, 13, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#fff3c9';
+                ctx.beginPath();
+                ctx.ellipse(2, 6, 9, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[1];
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.ellipse(-6, -4, 10, 7, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.beginPath();
+                ctx.ellipse(-8, -2, 6, 5, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.ellipse(8, -4, 7, 6, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#1f1f2e';
+                ctx.beginPath();
+                ctx.arc(10, -3, 3.8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(11.5, -5, 1.6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#ff8f00';
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.moveTo(14, 2);
+                ctx.lineTo(24, 4);
+                ctx.lineTo(14, 9);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = '#e67e00';
+                ctx.beginPath();
+                ctx.moveTo(14, 4);
+                ctx.lineTo(21, 4);
+                ctx.lineTo(14, 7);
+                ctx.closePath();
+                ctx.fill();
+                ctx.fillStyle = colors[2];
+                ctx.shadowBlur = 4;
+                ctx.beginPath();
+                ctx.moveTo(-16, 0);
+                ctx.lineTo(-24, -6);
+                ctx.lineTo(-22, 2);
+                ctx.lineTo(-24, 8);
+                ctx.closePath();
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = 'rgba(255,120,120,0.2)';
+                ctx.beginPath();
+                ctx.arc(14, 12, 5, 0, Math.PI * 2);
+                ctx.fill();
+                headOffX = 4;
+                headOffY = -6;
+            }
+
+            ctx.restore();
+
+            const headCX = cx + headOffX;
+            const headCY = cy + headOffY;
+            drawHat(ctx, headCX, headCY, hat);
+        }
+
+        // ─── MAIN DRAW ────────────────────────────────
+
+        function draw() {
+            ctx.clearRect(0, 0, W, H);
+            drawCity();
+            drawPipes();
+            drawGround();
+
+            if (gameState === 'MENU') {
+                const px = 160,
+                    py = 250;
+                drawBird(ctx, px, py, 32, 26, bird.colors, bird.hat, 0, bird.type);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = 'rgba(255,255,255,0.7)';
+                ctx.font = '16px Arial';
+                ctx.shadowColor = 'rgba(0,0,0,0.7)';
+                ctx.shadowBlur = 16;
+                ctx.fillText('✨ customize & play ✨', 200, 380);
+                ctx.shadowBlur = 0;
+            } else if (gameState === 'PLAYING') {
+                drawBird(ctx, bird.x, bird.y, bird.w, bird.h, bird.colors, bird.hat, bird.rotation, bird.type);
+            }
+
+            if (gameState === 'PLAYING') {
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'top';
+                ctx.fillStyle = 'rgba(255,255,255,0.9)';
+                ctx.font = 'bold 28px Arial';
+                ctx.shadowColor = 'rgba(0,0,0,0.7)';
+                ctx.shadowBlur = 16;
+                ctx.fillText(score, 200, 20);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // ─── PREVIEW RENDER ───────────────────────────
+
+        function renderPreview() {
+            previewCtx.clearRect(0, 0, 80, 80);
+            // Preview with a mini city bg
+            const grad = previewCtx.createLinearGradient(0, 0, 0, 80);
+            grad.addColorStop(0, '#0d0d2b');
+            grad.addColorStop(1, '#1a2a3a');
+            previewCtx.fillStyle = grad;
+            previewCtx.fillRect(0, 0, 80, 80);
+            drawBird(previewCtx, 24, 27, 32, 26, bird.colors, bird.hat, 0, bird.type);
+        }
+
+        // ─── LOOP ──────────────────────────────────────
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // ─── UI EVENTS ─────────────────────────────────
+
+        skinOptions.addEventListener('click', (e) => {
+            const btn = e.target.closest('.opt-btn');
+            if (!btn) return;
+            const skin = btn.dataset.skin;
+            const colors = JSON.parse(btn.dataset.colors);
+            bird.skin = skin;
+            bird.colors = colors;
+            bird.type = BIRD_SKINS[skin].type;
+            skinOptions.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            renderPreview();
+        });
+
+        hatOptions.addEventListener('click', (e) => {
+            const btn = e.target.closest('.opt-btn');
+            if (!btn) return;
+            const hat = btn.dataset.hat;
+            bird.hat = hat;
+            hatOptions.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            btn.classList.add('selected');
+            renderPreview();
+        });
+
+        startBtn.addEventListener('click', () => {
+            homeScreen.classList.remove('active');
+            homeScreen.classList.add('hidden');
+            resetGame();
+            gameState = 'PLAYING';
+            bird.skin = bird.skin || 'classic_yellow';
+            bird.colors = BIRD_SKINS[bird.skin].colors;
+            bird.type = BIRD_SKINS[bird.skin].type;
+        });
+
+        restartBtn.addEventListener('click', () => {
+            gameOverScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('active');
+            resetGame();
+            gameState = 'PLAYING';
+        });
+
+        homeBtn.addEventListener('click', () => {
+            gameOverScreen.classList.add('hidden');
+            gameOverScreen.classList.remove('active');
+            homeScreen.classList.remove('hidden');
+            homeScreen.classList.add('active');
+            gameState = 'MENU';
+            resetGame();
+            renderPreview();
+            skinOptions.querySelectorAll('.opt-btn').forEach(b => {
+                b.classList.toggle('selected', b.dataset.skin === bird.skin);
+            });
+            hatOptions.querySelectorAll('.opt-btn').forEach(b => {
+                b.classList.toggle('selected', b.dataset.hat === bird.hat);
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Space' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (gameState === 'PLAYING') flap();
+            }
+        });
+
+        canvas.addEventListener('click', () => {
+            if (gameState === 'PLAYING') flap();
+        });
+
+        // ─── INIT ──────────────────────────────────────
+
+        function init() {
+            resetGame();
+            bird.skin = 'classic_yellow';
+            bird.colors = BIRD_SKINS.classic_yellow.colors;
+            bird.type = BIRD_SKINS.classic_yellow.type;
+            renderPreview();
+            document.querySelector('[data-skin="classic_yellow"]').classList.add('selected');
+            document.querySelector('[data-hat="none"]').classList.add('selected');
+            gameState = 'MENU';
+            homeScreen.classList.add('active');
+            homeScreen.classList.remove('hidden');
+            loop();
+        }
+
+        init();
+        console.log('🏙️ Flappy Bird — City Edition | Slower fall speed');
+    </script>
+</body>
+</html>
